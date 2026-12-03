@@ -7,6 +7,7 @@ export type OrderState =
   | 'CANCELLED';
 
 export type OrderEvent =
+  | 'CREATE'
   | 'DISPATCH'
   | 'ACCEPT'
   | 'DECLINE'
