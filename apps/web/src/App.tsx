@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { MapView } from './components/MapView';
 import { OrderForm } from './components/OrderForm';
+import { SimulatorPanel } from './components/SimulatorPanel';
 import { socket, SocketEvents } from './lib/socket';
 import { useStore } from './state/store';
 import { spawnRiders } from './lib/api';
@@ -49,6 +50,7 @@ export default function App() {
         </div>
         <div className="space-y-2 overflow-auto">
           <OrderForm />
+          <SimulatorPanel />
           {selected && (
             <div className="p-3 bg-white rounded shadow">
               <div className="font-semibold">Order {selected.id.slice(0, 8)}</div>

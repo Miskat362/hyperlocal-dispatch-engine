@@ -24,6 +24,20 @@ export async function spawnRiders(count: number): Promise<any> {
   return res.json();
 }
 
+export async function startSimulator(count: number, acceptRate: number): Promise<any> {
+  const res = await fetch(`${API_URL}/simulate/start`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ count, acceptRate }),
+  });
+  return res.json();
+}
+
+export async function stopSimulator(): Promise<any> {
+  const res = await fetch(`${API_URL}/simulate/stop`, { method: 'POST' });
+  return res.json();
+}
+
 export async function registerRider(name: string, lat: number, lng: number): Promise<any> {
   const res = await fetch(`${API_URL}/riders`, {
     method: 'POST',
