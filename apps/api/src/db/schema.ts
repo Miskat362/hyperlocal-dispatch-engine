@@ -13,6 +13,7 @@ export const orderStateEnum = pgEnum('order_state', [
 export const orderEventEnum = pgEnum('order_event', [
   'CREATE',
   'DISPATCH',
+  'OFFER',
   'ACCEPT',
   'DECLINE',
   'TIMEOUT',

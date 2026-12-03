@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { orders, orderEvents } from '../db/schema.js';
 import { transition } from './state-machine.js';
+import { publish, Channels } from '../redis/pubsub.js';
 import type { Order, OrderState, OrderEvent } from '@logistics/shared';
 
 function toOrder(row: typeof orders.$inferSelect): Order {
@@ -39,8 +40,16 @@ export async function createOrder(input: {
     })
     .returning();
   const row = rows[0]!;
-  await recordOrderEvent(row.id, null, 'CREATED', 'CREATE', null);
-  return toOrder(row);
+  const event = await recordOrderEvent(row.id, null, 'CREATED', 'CREATE', null);
+  const order = toOrder(row);
+  void publish(Channels.ORDER_STATE_CHANGED, {
+    orderId: order.id,
+    state: order.state,
+    riderId: order.riderId,
+    updatedAt: order.updatedAt,
+  });
+  void publish(Channels.ORDER_EVENT, event);
+  return order;
 }
 
 export async function getOrder(id: string): Promise<Order | null> {
@@ -55,14 +64,27 @@ export async function recordOrderEvent(
   toState: OrderState,
   event: OrderEvent,
   riderId: string | null,
-): Promise<void> {
-  await db.insert(orderEvents).values({
-    orderId,
-    fromState: fromState,
-    toState,
-    event,
-    riderId: riderId ?? null,
-  });
+): Promise<import('@logistics/shared').OrderEventRecord> {
+  const rows = await db
+    .insert(orderEvents)
+    .values({
+      orderId,
+      fromState,
+      toState,
+      event,
+      riderId: riderId ?? null,
+    })
+    .returning();
+  const row = rows[0]!;
+  return {
+    id: row.id,
+    orderId: row.orderId,
+    fromState: (row.fromState as OrderState | null) ?? null,
+    toState: row.toState as OrderState,
+    event: row.event as OrderEvent,
+    riderId: row.riderId ?? null,
+    createdAt: row.createdAt.toISOString(),
+  };
 }
 
 export async function updateOrderState(
@@ -84,8 +106,16 @@ export async function updateOrderState(
     .where(eq(orders.id, id))
     .returning();
   const updated = updatedRows[0]!;
-  await recordOrderEvent(id, order.state, toState, event, riderId ?? null);
-  return toOrder(updated);
+  const rec = await recordOrderEvent(id, order.state, toState, event, riderId ?? null);
+  const updatedOrder = toOrder(updated);
+  void publish(Channels.ORDER_STATE_CHANGED, {
+    orderId: updatedOrder.id,
+    state: updatedOrder.state,
+    riderId: updatedOrder.riderId,
+    updatedAt: updatedOrder.updatedAt,
+  });
+  void publish(Channels.ORDER_EVENT, rec);
+  return updatedOrder;
 }
 
 export async function appendAttemptedRider(orderId: string, riderId: string): Promise<void> {
