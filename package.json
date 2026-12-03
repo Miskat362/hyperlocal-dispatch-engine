@@ -1,0 +1,16 @@
+{
+  "name": "logistics-dispatch",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Real-time logistics & rider dispatch engine",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "dev:api": "pnpm --filter @logistics/api dev",
+    "dev:web": "pnpm --filter @logistics/web dev"
+  },
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  }
+}
