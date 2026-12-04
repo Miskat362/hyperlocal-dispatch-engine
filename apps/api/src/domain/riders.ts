@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { riders } from '../db/schema.js';
+import { publish, Channels } from '../redis/pubsub.js';
 import type { Rider, RiderStatus } from '@logistics/shared';
 
 function toRider(row: typeof riders.$inferSelect): Rider {
@@ -44,4 +45,5 @@ export async function upsertRiderLocation(id: string, lat: number, lng: number):
       location: sql`ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)` as unknown as string,
     })
     .where(eq(riders.id, id));
+  void publish(Channels.RIDER_LOCATION, { riderId: id, lat, lng, timestamp: new Date().toISOString() });
 }
