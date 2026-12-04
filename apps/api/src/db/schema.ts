@@ -11,6 +11,7 @@ export const orderStateEnum = pgEnum('order_state', [
   'CANCELLED',
 ]);
 export const orderEventEnum = pgEnum('order_event', [
+  'CREATE',
   'DISPATCH',
   'ACCEPT',
   'DECLINE',
