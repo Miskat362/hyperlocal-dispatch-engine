@@ -1,0 +1,40 @@
+import { useState } from 'react';
+import { startSimulator, stopSimulator } from '../lib/api';
+
+export function SimulatorPanel() {
+  const [count, setCount] = useState(10);
+  const [acceptRate, setAcceptRate] = useState(0.7);
+  const [running, setRunning] = useState(false);
+
+  async function handleStart() {
+    await startSimulator(count, acceptRate);
+    setRunning(true);
+  }
+  async function handleStop() {
+    await stopSimulator();
+    setRunning(false);
+  }
+
+  return (
+    <div className="p-3 bg-white rounded shadow space-y-2">
+      <h3 className="font-semibold">Simulator (Dhaka)</h3>
+      <label className="block text-sm">
+        Riders: {count}
+        <input type="range" min={1} max={30} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-full" />
+      </label>
+      <label className="block text-sm">
+        Accept rate: {acceptRate.toFixed(2)}
+        <input type="range" min={0} max={1} step={0.05} value={acceptRate} onChange={(e) => setAcceptRate(Number(e.target.value))} className="w-full" />
+      </label>
+      <div className="flex gap-2">
+        <button onClick={handleStart} disabled={running} className="bg-emerald-600 text-white px-3 py-1 rounded text-sm">
+          Start
+        </button>
+        <button onClick={handleStop} disabled={!running} className="bg-red-600 text-white px-3 py-1 rounded text-sm">
+          Stop
+        </button>
+      </div>
+      <div className="text-xs text-gray-500">{running ? 'Running' : 'Stopped'}</div>
+    </div>
+  );
+}
