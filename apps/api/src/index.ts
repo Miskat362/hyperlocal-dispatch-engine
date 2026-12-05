@@ -18,6 +18,12 @@ async function main(): Promise<void> {
   }
 
   initGateway(app);
+  const { ordersRoutes } = await import('./routes/orders.js');
+  const { ridersRoutes } = await import('./routes/riders.js');
+  const { simulateRoutes } = await import('./routes/simulate.js');
+  await app.register(ordersRoutes);
+  await app.register(ridersRoutes);
+  await app.register(simulateRoutes);
   startDispatchWorker();
 
   await app.listen({ port, host: '0.0.0.0' });
