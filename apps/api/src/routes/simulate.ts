@@ -34,7 +34,7 @@ export async function simulateRoutes(app: FastifyInstance): Promise<void> {
     const count = parsed.success ? parsed.data.count : 10;
     const acceptRate = parsed.success ? parsed.data.acceptRate : 0.7;
     // spawn if needed
-    const riders = [];
+          const riders = [];
     for (let i = 0; i < count; i++) {
       const lat = DHAKA_LAT + (Math.random() - 0.5) * 0.1;
       const lng = DHAKA_LNG + (Math.random() - 0.5) * 0.1;
@@ -42,10 +42,10 @@ export async function simulateRoutes(app: FastifyInstance): Promise<void> {
       await setRiderStatus(rider.id, 'ONLINE');
       await addRiderGeo(rider.id, lng, lat);
       registerSimulatedRider(rider.id, lat, lng);
-      riders.push(rider.id);
+      riders.push({ ...rider, status: 'ONLINE' });
     }
     startSimulator({ acceptRate });
-    return { started: true, count: riders.length };
+    return { started: true, count: riders.length, riders };
   });
 
   app.post('/simulate/stop', async () => {

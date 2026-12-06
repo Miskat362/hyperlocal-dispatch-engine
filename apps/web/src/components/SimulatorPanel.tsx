@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { startSimulator, stopSimulator } from '../lib/api';
+import { useStore } from '../state/store';
 
 export function SimulatorPanel() {
   const [count, setCount] = useState(10);
   const [acceptRate, setAcceptRate] = useState(0.7);
   const [running, setRunning] = useState(false);
 
+  const setRider = useStore((s) => s.setRider);
   async function handleStart() {
-    await startSimulator(count, acceptRate);
+    const res = await startSimulator(count, acceptRate);
+    const list = Array.isArray(res?.riders) ? res.riders : [];
+    list.forEach((r: any) => {
+      if (r?.id) setRider(r.id, { lat: r.lat, lng: r.lng });
+    });
     setRunning(true);
   }
   async function handleStop() {
