@@ -1,7 +1,7 @@
 # Progress
 
 ## Current Project Phase
-Implementation complete (Tasks 1–12); verified and pushed to GitHub (main + feat/dispatch-engine-mvp)
+Implementation complete (Tasks 1–12) + frontend UI upgrade (Task 13): recruiter-ready dispatch control center with custom bike markers, route polylines, live KPI cards; verified and pushed to GitHub
 
 ## Agreed Architecture (Summary)
 - Monorepo: pnpm workspaces (`apps/api`, `apps/web`, `packages/shared`)
@@ -25,6 +25,7 @@ Implementation complete (Tasks 1–12); verified and pushed to GitHub (main + fe
 - Task 10: Dhaka rider simulator (OSRM + fallback)
 - Task 11: live audit log panel
 - Task 12: docker-compose, .env.example, README, verification
+- Task 13: frontend UI upgrade — custom rotating bike markers with status rings, pickup/dropoff pins + OSRM route polylines, map click drafting, Dhaka hotspots, floating KPI bar, active orders card with 15s countdown, rider registration on spawn/simulator start
 
 ## Modified Files & Architecture Notes
 - See git log for per-task commits.
@@ -36,4 +37,4 @@ Implementation complete (Tasks 1–12); verified and pushed to GitHub (main + fe
 
 ## Next Immediate Steps (Implementation Roadmap)
 - Manual demo walkthrough with cloud DB/Redis credentials.
-- Merge feat/dispatch-engine-mvp PR on GitHub.
+- Merge feat/web-dispatch-ui PR on GitHub.
