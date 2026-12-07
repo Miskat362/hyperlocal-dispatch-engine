@@ -2,6 +2,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibregl from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 import { useStore } from '../state/store';
+import { API_URL } from '../lib/socket';
 import type { Order } from '@logistics/shared';
 
 const BIKE_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M5 17l4-8h6l2 5M9 9h4"/></svg>`;
@@ -33,13 +34,13 @@ function statusColor(s: RiderStatus): string {
   return '#3b82f6';
 }
 
-async function fetchOsrm(lat1: number, lng1: number, lat2: number, lng2: number): Promise<[number, number][] | null> {
+async function fetchBackendRoute(lat1: number, lng1: number, lat2: number, lng2: number): Promise<[number, number][] | null> {
   try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${lng1},${lat1};${lng2},${lat2}?overview=full&geometries=geojson`;
+    const url = `${API_URL}/route?lat=${lat1}&lng=${lng1}&tLat=${lat2}&tLng=${lng2}`;
     const res = await fetch(url);
     if (!res.ok) return null;
-    const data = (await res.json()) as { routes?: { geometry?: { coordinates?: [number, number][] } }[] };
-    const coords = data.routes?.[0]?.geometry?.coordinates;
+    const data = (await res.json()) as { route?: [number, number][] | null };
+    const coords = data.route;
     if (!coords || coords.length === 0) return null;
     return coords;
   } catch {
@@ -153,7 +154,7 @@ export function MapView() {
       });
       // fetch osrm if not cached
       if (!routeCacheRef.current[o.id]) {
-        void fetchOsrm(o.pickupLat, o.pickupLng, o.dropoffLat, o.dropoffLng).then((coords) => {
+        void fetchBackendRoute(o.pickupLat, o.pickupLng, o.dropoffLat, o.dropoffLng).then((coords) => {
           if (coords) {
             routeCacheRef.current[o.id] = coords;
             updateRoutes(map);

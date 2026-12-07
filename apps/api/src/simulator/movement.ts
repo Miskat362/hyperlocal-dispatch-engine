@@ -47,22 +47,55 @@ function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number):
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-async function fetchRoute(lat: number, lng: number, tLat: number, tLng: number): Promise<[number, number][] | null> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
-  try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${tLng},${tLat}?overview=full&geometries=geojson`;
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { routes?: { geometry?: { coordinates?: [number, number][] } }[] };
-    const coords = data.routes?.[0]?.geometry?.coordinates;
-    if (!coords || coords.length === 0) return null;
-    return coords;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
+// In-memory OSRM route cache, keyed by rounded lng,lat -> lng,lat
+export const routeCache = new Map<string, [number, number][]>();
+
+function roundCoord(v: number): number {
+  return Math.round(v * 10000) / 10000;
+}
+
+function routeCacheKey(lat: number, lng: number, tLat: number, tLng: number): string {
+  return `${roundCoord(lng)},${roundCoord(lat)}->${roundCoord(tLng)},${roundCoord(tLat)}`;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function fetchRoute(lat: number, lng: number, tLat: number, tLng: number): Promise<[number, number][] | null> {
+  const key = routeCacheKey(lat, lng, tLat, tLng);
+  const cached = routeCache.get(key);
+  if (cached) {
+    return cached.map((c) => [c[0], c[1]] as [number, number]);
   }
+
+  const attempt = async (): Promise<[number, number][] | null> => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${tLng},${tLat}?overview=full&geometries=geojson`;
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { routes?: { geometry?: { coordinates?: [number, number][] } }[] };
+      const coords = data.routes?.[0]?.geometry?.coordinates;
+      if (!coords || coords.length === 0) return null;
+      return coords.map((c) => [c[0], c[1]] as [number, number]);
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
+  let result = await attempt();
+  if (!result) {
+    await sleep(600);
+    result = await attempt();
+  }
+  if (result) {
+    routeCache.set(key, result);
+  }
+  return result;
 }
 
 function straightLine(lat: number, lng: number, tLat: number, tLng: number): [number, number][] {
@@ -136,33 +169,40 @@ async function tick() {
       targetLat = last[1];
     }
 
-    // waypoint advancement
+    // waypoint advancement (sequential through all waypoints)
     if (r.idx < r.route.length - 1) {
       r.idx += 1;
+    } else if (r.route.length > 0) {
+      // step past the very last waypoint in the array
+      r.idx = r.route.length;
     }
-    // clamp overshoot
-    if (r.idx > r.route.length - 1) r.idx = r.route.length - 1;
 
-    const pt = r.route[r.idx];
+    const pt = r.idx < r.route.length ? r.route[r.idx] : null;
     if (pt) {
       r.lng = pt[0];
       r.lat = pt[1];
+    } else if (r.route.length > 0) {
+      const last = r.route[r.route.length - 1]!;
+      r.lng = last[0];
+      r.lat = last[1];
     }
 
-    // snap to target if within 40m
+    // snap only on the final waypoint segment, tight threshold
     const dist = distanceMeters(r.lat, r.lng, targetLat, targetLng);
-    if (dist < 40 && r.phase !== 'ROAM') {
+    const atFinalSegment = r.idx >= r.route.length - 1;
+    if (r.phase !== 'ROAM' && atFinalSegment && dist <= 15) {
       r.lat = targetLat;
       r.lng = targetLng;
     }
 
     await upsertRiderLocation(r.id, r.lat, r.lng);
 
-    // arrival handling for delivery phases
+    // arrival handling: only on final waypoint segment
     if (r.phase !== 'ROAM') {
-      const atEnd = r.idx >= r.route.length - 1;
-      const nearTarget = distanceMeters(r.lat, r.lng, targetLat, targetLng) < 40;
-      if (atEnd || nearTarget) {
+      const steppedPastEnd = r.route.length > 0 && r.idx >= r.route.length;
+      const onLastWaypoint = r.idx === r.route.length - 1 || r.idx === r.route.length;
+      const nearTarget = distanceMeters(r.lat, r.lng, targetLat, targetLng) <= 15;
+      if (steppedPastEnd || (onLastWaypoint && nearTarget)) {
         await handleArrival(r);
       }
     }
