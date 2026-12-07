@@ -8,6 +8,7 @@ import {
   startSimulator,
   stopSimulator,
   resetSimulatedRiders,
+  fetchRoute,
 } from '../simulator/movement.js';
 
 const DHAKA_LAT = 23.8103;
@@ -53,5 +54,18 @@ export async function simulateRoutes(app: FastifyInstance): Promise<void> {
   app.post('/simulate/stop', async () => {
     stopSimulator();
     return { stopped: true };
+  });
+
+  app.get('/route', async (req, reply) => {
+    const q = (req.query ?? {}) as Record<string, string>;
+    const lat = Number(q.lat);
+    const lng = Number(q.lng);
+    const tLat = Number(q.tLat);
+    const tLng = Number(q.tLng);
+    if (![lat, lng, tLat, tLng].every((v) => Number.isFinite(v))) {
+      return reply.status(400).send({ error: 'invalid coordinates' });
+    }
+    const route = await fetchRoute(lat, lng, tLat, tLng);
+    return { route };
   });
 }
