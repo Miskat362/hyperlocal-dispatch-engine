@@ -1,6 +1,6 @@
 # Hyperlocal Dispatch Engine
 
-Real-time logistics and rider dispatch core built with **TypeScript**, **Fastify**, **Redis (GEO, Lua, Pub/Sub)**, **BullMQ**, **PostgreSQL + PostGIS**, **Socket.IO**, and **MapLibre GL JS**.
+Real-time logistics and rider dispatch core built with **TypeScript**, **Fastify**, **Redis (GEO, Lua, Pub/Sub)**, **BullMQ**, **PostgreSQL + PostGIS**, **Socket.IO**, and **MapLibre GL JS**. Features a zero-signup 60fps Dhaka Rider Simulator on MapLibre GL JS with OSRM road routing, 15s offer timeouts, and live state audit logs.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=nodedotjs&logoColor=white)
