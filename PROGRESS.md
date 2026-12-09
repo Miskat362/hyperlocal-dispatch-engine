@@ -1,7 +1,7 @@
 # Progress
 
 ## Current Project Phase
-Planning — architecture agreed, implementation not yet started
+Implementation complete (Tasks 1–12); verified and pushed to GitHub (main + feat/dispatch-engine-mvp)
 
 ## Agreed Architecture (Summary)
 - Monorepo: pnpm workspaces (`apps/api`, `apps/web`, `packages/shared`)
@@ -13,23 +13,27 @@ Planning — architecture agreed, implementation not yet started
 - Auth: zero-friction ephemeral sessions; production-grade Rider/Order schema
 
 ## Completed Features & Tasks
-- (none yet — planning complete)
+- Task 1: monorepo scaffold + shared package
+- Task 2: Drizzle schema + PostGIS migrations
+- Task 3: Redis client, GEO helpers, pubsub (+ tests)
+- Task 4: typed order state machine (+ tests)
+- Task 5: order & rider domain services
+- Task 6: dispatch orchestrator, BullMQ timeout, atomic accept (Lua) (+ tests)
+- Task 7: Socket.io gateway bridging Redis pubsub
+- Task 8: REST routes + simulate spawn
+- Task 9: frontend map, order form, live rider tracking
+- Task 10: Dhaka rider simulator (OSRM + fallback)
+- Task 11: live audit log panel
+- Task 12: docker-compose, .env.example, README, verification
 
 ## Modified Files & Architecture Notes
-- (none yet)
+- See git log for per-task commits.
 
 ## Known Issues / Blockers
-- No Docker locally (4GB RAM) — dev uses cloud Neon.tech + Redis Cloud via .env
-- OSRM public demo API has rate limits; straight-line fallback required
+- OSRM public demo API rate limits; straight-line fallback implemented.
+- No Docker locally; dev uses cloud Neon/Redis via .env.
+- DB-dependent tests pass with .env (Neon + Redis Cloud verified).
 
 ## Next Immediate Steps (Implementation Roadmap)
-1. Scaffold monorepo: pnpm workspaces, apps/api, apps/web, packages/shared, tooling (TS, ESLint, Prettier)
-2. Backend: Fastify bootstrap, Drizzle schema (riders, orders, order_events) + PostGIS migrations, .env config
-3. Redis layer: GEO helpers (add/update/remove rider), Pub/Sub channels, BullMQ queues (dispatch + timeout)
-4. Core domain: order service, rider service, dispatch state machine (typed transition table)
-5. Real-time: Socket.io gateway broadcasting rider GPS + order state transitions + audit events
-6. Atomic accept endpoint guarded by Redis Lua script; BullMQ delayed job for 15s timeout + reassignment
-7. Frontend: MapLibre map, order creation form, rider markers with smooth interpolation, live audit log panel
-8. "Simulate Riders in Dhaka" mode: spawn virtual riders, configurable accept/decline, OSRM road routing
-9. docker-compose.yml + .env.example (cloud URLs + TLS) + README
-10. Verification: build/typecheck/tests, manual demo walkthrough
+- Manual demo walkthrough with cloud DB/Redis credentials.
+- Merge feat/dispatch-engine-mvp PR on GitHub.
