@@ -1,7 +1,7 @@
 # Progress
 
 ## Current Project Phase
-Implementation complete (Tasks 1–12); pending final whole-branch review
+Implementation complete (Tasks 1–12); verified and pushed to GitHub (main + feat/dispatch-engine-mvp)
 
 ## Agreed Architecture (Summary)
 - Monorepo: pnpm workspaces (`apps/api`, `apps/web`, `packages/shared`)
@@ -30,9 +30,10 @@ Implementation complete (Tasks 1–12); pending final whole-branch review
 - See git log for per-task commits.
 
 ## Known Issues / Blockers
-- DB-dependent tests (orders, riders) skipped without DATABASE_URL.
 - OSRM public demo API rate limits; straight-line fallback implemented.
 - No Docker locally; dev uses cloud Neon/Redis via .env.
+- DB-dependent tests pass with .env (Neon + Redis Cloud verified).
 
 ## Next Immediate Steps (Implementation Roadmap)
-- Final whole-branch review; manual demo walkthrough with cloud DB/Redis.
+- Manual demo walkthrough with cloud DB/Redis credentials.
+- Merge feat/dispatch-engine-mvp PR on GitHub.
