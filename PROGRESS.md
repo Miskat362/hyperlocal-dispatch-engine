@@ -1,7 +1,7 @@
 # Progress
 
 ## Current Project Phase
-Implementation complete (Tasks 1–13) + lifecycle upgrade (Task 14): full CREATED -> OFFERED -> ACCEPTED -> PICKED_UP -> DELIVERED automation, stale-rider cleanup, UI state updates; verified and pushed to GitHub
+Implementation complete (Tasks 1–17): movement tick + timeout reassignment fixes verified live; branch fix/movement-tick-and-timeout-reassign
 
 ## Agreed Architecture (Summary)
 - Monorepo: pnpm workspaces (`apps/api`, `apps/web`, `packages/shared`)
@@ -29,6 +29,7 @@ Implementation complete (Tasks 1–13) + lifecycle upgrade (Task 14): full CREAT
 - Task 14: full automated delivery lifecycle (PICKED_UP/DELIVERED), stale rider cleanup on spawn/start, Redis-persisted simulated rider IDs, KPI/active-order/marker state updates
 - Task 15: fix rider route stall (OSRM fetch timeout + straight-line fallback, 40m arrival snap), clear completed order pins/routes on map, fix Dhaka hotspot coords, clear riders on spawn/start to avoid KPI double-count; branch fix/simulator-routing-and-map-cleanup
 - Task 16: fix TO_DROPOFF OSRM fallback (in-memory route cache + 600ms retry) and sequential U-turn arrival (<=15m on final segment); backend /route endpoint + MapView reuse; branch fix/dropoff-osrm-and-uturn-arrival
+- Task 17: fix rider movement tick (incremental waypoint advancement + sequential arrival) and BullMQ offer timeout reassignment (guard allows expired offer key); verified live: rider completes PICKED_UP -> DELIVERED and ignored offer reassigns after 15s; branch fix/movement-tick-and-timeout-reassign
 
 ## Modified Files & Architecture Notes
 - See git log for per-task commits.

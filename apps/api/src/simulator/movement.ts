@@ -26,6 +26,7 @@ const simRiders = new Map<string, SimRider>();
 const pendingTimers = new Set<NodeJS.Timeout>();
 let intervalHandle: NodeJS.Timeout | null = null;
 let acceptRate = 0.7;
+let speedKmh = 25;
 const simulatedIds = new Set<string>();
 
 function randomDhaka() {
@@ -140,6 +141,7 @@ async function handleArrival(r: SimRider) {
 }
 
 async function tick() {
+  const metersPerTick = (speedKmh * 1000) / 3600 * 2; // 2s tick
   for (const r of simRiders.values()) {
     const rider = await getRider(r.id);
     if (!rider || rider.status === 'OFFLINE') continue;
@@ -154,7 +156,7 @@ async function tick() {
     }
     if (r.route.length === 0) continue;
 
-    // determine target for arrival threshold
+    // determine final target for arrival threshold
     let targetLat = r.lat;
     let targetLng = r.lng;
     if (r.phase === 'TO_PICKUP') {
@@ -169,28 +171,32 @@ async function tick() {
       targetLat = last[1];
     }
 
-    // waypoint advancement (sequential through all waypoints)
-    if (r.idx < r.route.length - 1) {
-      r.idx += 1;
-    } else if (r.route.length > 0) {
-      // step past the very last waypoint in the array
-      r.idx = r.route.length;
-    }
-
-    const pt = r.idx < r.route.length ? r.route[r.idx] : null;
-    if (pt) {
-      r.lng = pt[0];
-      r.lat = pt[1];
-    } else if (r.route.length > 0) {
+    // advance position toward the current (next) waypoint
+    if (r.idx >= r.route.length - 1) {
+      // at final waypoint: step past it to signal completion
       const last = r.route[r.route.length - 1]!;
-      r.lng = last[0];
-      r.lat = last[1];
+      if (distanceMeters(r.lat, r.lng, last[1], last[0]) <= 5) {
+        r.idx = r.route.length;
+      }
+    } else {
+      const nextIdx = r.idx + 1;
+      const next = r.route[nextIdx]!;
+      const segDist = distanceMeters(r.lat, r.lng, next[1], next[0]);
+      if (segDist <= metersPerTick || segDist === 0) {
+        r.lat = next[1];
+        r.lng = next[0];
+        r.idx = nextIdx;
+      } else {
+        const frac = metersPerTick / segDist;
+        r.lat = r.lat + (next[1] - r.lat) * frac;
+        r.lng = r.lng + (next[0] - r.lng) * frac;
+      }
     }
 
-    // snap only on the final waypoint segment, tight threshold
-    const dist = distanceMeters(r.lat, r.lng, targetLat, targetLng);
+    // snap to final target on the last segment, tight threshold
+    const distToTarget = distanceMeters(r.lat, r.lng, targetLat, targetLng);
     const atFinalSegment = r.idx >= r.route.length - 1;
-    if (r.phase !== 'ROAM' && atFinalSegment && dist <= 15) {
+    if (r.phase !== 'ROAM' && atFinalSegment && distToTarget <= 15) {
       r.lat = targetLat;
       r.lng = targetLng;
     }
@@ -200,9 +206,9 @@ async function tick() {
     // arrival handling: only on final waypoint segment
     if (r.phase !== 'ROAM') {
       const steppedPastEnd = r.route.length > 0 && r.idx >= r.route.length;
-      const onLastWaypoint = r.idx === r.route.length - 1 || r.idx === r.route.length;
+      const atLastWaypoint = r.idx === r.route.length - 1 || r.idx === r.route.length;
       const nearTarget = distanceMeters(r.lat, r.lng, targetLat, targetLng) <= 15;
-      if (steppedPastEnd || (onLastWaypoint && nearTarget)) {
+      if (steppedPastEnd || (atLastWaypoint && nearTarget)) {
         await handleArrival(r);
       }
     }
@@ -231,6 +237,7 @@ export function registerSimulatedRider(id: string, lat: number, lng: number) {
 
 export function startSimulator(opts: { acceptRate?: number; speedKmh?: number } = {}) {
   acceptRate = opts.acceptRate ?? acceptRate;
+  speedKmh = opts.speedKmh ?? speedKmh;
   if (intervalHandle) return;
   intervalHandle = setInterval(() => {
     void tick();
