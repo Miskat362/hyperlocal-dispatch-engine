@@ -63,7 +63,9 @@ export async function startDispatch(orderId: string): Promise<void> {
 
 export async function handleOfferTimeout(orderId: string, _attempt: number, riderId: string): Promise<void> {
   const holder = await redis.get(`order:offer:${orderId}`);
-  if (holder !== riderId) return; // already accepted or reassigned
+  // Allow timeout handling even if the offer key has expired, as long as the
+  // order is still OFFERED and no other rider holds it.
+  if (holder !== null && holder !== riderId) return; // already accepted or reassigned
 
   await redis.del(`order:offer:${orderId}`);
 
