@@ -30,3 +30,9 @@ export const spawnSimulatorSchema = z.object({
   acceptRate: z.number().min(0).max(1).default(0.7),
   speedKmh: z.number().min(1).max(60).default(25),
 });
+
+export const updateSimulatorSchema = z.object({
+  acceptRate: z.number().min(0).max(1),
+});
+
+export type UpdateSimulatorInput = z.infer<typeof updateSimulatorSchema>;

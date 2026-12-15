@@ -38,6 +38,15 @@ export async function stopSimulator(): Promise<any> {
   return res.json();
 }
 
+export async function setAcceptRate(rate: number): Promise<any> {
+  const res = await fetch(`${API_URL}/simulate/accept-rate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ acceptRate: rate }),
+  });
+  return res.json();
+}
+
 export async function registerRider(name: string, lat: number, lng: number): Promise<any> {
   const res = await fetch(`${API_URL}/riders`, {
     method: 'POST',

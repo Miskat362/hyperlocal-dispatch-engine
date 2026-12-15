@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { spawnSimulatorSchema } from '@logistics/shared';
+import { spawnSimulatorSchema, updateSimulatorSchema } from '@logistics/shared';
 import { createRider } from '../domain/riders.js';
 import { addRiderGeo } from '../redis/geo.js';
 import { setRiderStatus } from '../domain/riders.js';
@@ -9,6 +9,7 @@ import {
   stopSimulator,
   resetSimulatedRiders,
   fetchRoute,
+  setAcceptRate,
 } from '../simulator/movement.js';
 
 const DHAKA_LAT = 23.8103;
@@ -54,6 +55,15 @@ export async function simulateRoutes(app: FastifyInstance): Promise<void> {
   app.post('/simulate/stop', async () => {
     stopSimulator();
     return { stopped: true };
+  });
+
+  app.post('/simulate/accept-rate', async (req, reply) => {
+    const parsed = updateSimulatorSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return reply.status(400).send({ error: 'invalid acceptRate' });
+    }
+    setAcceptRate(parsed.data.acceptRate);
+    return { ok: true, acceptRate: parsed.data.acceptRate };
   });
 
   app.get('/route', async (req, reply) => {
