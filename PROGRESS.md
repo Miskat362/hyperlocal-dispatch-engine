@@ -1,7 +1,7 @@
 # Progress
 
 ## Current Project Phase
-Implementation complete (Tasks 1–17): movement tick + timeout reassignment fixes verified live; branch fix/movement-tick-and-timeout-reassign
+Implementation complete (Tasks 1–18): UI polish + live simulator accept-rate control + unified rider labels; branch feat/ui-polish-and-live-sim-controls
 
 ## Agreed Architecture (Summary)
 - Monorepo: pnpm workspaces (`apps/api`, `apps/web`, `packages/shared`)
@@ -30,6 +30,7 @@ Implementation complete (Tasks 1–17): movement tick + timeout reassignment fix
 - Task 15: fix rider route stall (OSRM fetch timeout + straight-line fallback, 40m arrival snap), clear completed order pins/routes on map, fix Dhaka hotspot coords, clear riders on spawn/start to avoid KPI double-count; branch fix/simulator-routing-and-map-cleanup
 - Task 16: fix TO_DROPOFF OSRM fallback (in-memory route cache + 600ms retry) and sequential U-turn arrival (<=15m on final segment); backend /route endpoint + MapView reuse; branch fix/dropoff-osrm-and-uturn-arrival
 - Task 17: fix rider movement tick (incremental waypoint advancement + sequential arrival) and BullMQ offer timeout reassignment (guard allows expired offer key); verified live: rider completes PICKED_UP -> DELIVERED and ignored offer reassigns after 15s; branch fix/movement-tick-and-timeout-reassign
+- Task 18: compact sidebar layout, floating map legend + socket status pill, live accept-rate slider, unified 6-char rider labels, spawn sets simulator running; branch feat/ui-polish-and-live-sim-controls
 
 ## Modified Files & Architecture Notes
 - See git log for per-task commits.
