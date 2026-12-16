@@ -244,6 +244,10 @@ export function startSimulator(opts: { acceptRate?: number; speedKmh?: number } 
   }, 2000);
 }
 
+export function setAcceptRate(rate: number) {
+  acceptRate = rate;
+}
+
 export function stopSimulator() {
   if (intervalHandle) {
     clearInterval(intervalHandle);

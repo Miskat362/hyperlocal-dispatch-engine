@@ -71,45 +71,69 @@ export function OrderForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 p-4 bg-white rounded shadow">
-      <h3 className="font-semibold">Create Order</h3>
-      <input className="border p-1 w-full" value={customerId} onChange={(e) => setCustomerId(e.target.value)} placeholder="customer id" />
-      <div className="flex gap-2 items-center">
-        <span className="text-xs font-medium w-14">Pickup</span>
-        <select className="border p-1 flex-1 text-xs" onChange={(e) => applyHotspot('pickup', e.target.value)}>
+    <form onSubmit={handleSubmit} className="space-y-1.5 p-3 bg-white rounded shadow">
+      <h3 className="font-semibold text-sm">Create Order</h3>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium w-16">Customer</span>
+        <input
+          className="border p-1 flex-1 text-xs"
+          value={customerId}
+          onChange={(e) => setCustomerId(e.target.value)}
+          placeholder="customer id"
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium w-16">Pickup</span>
+        <select
+          className="border p-1 flex-1 text-xs"
+          onChange={(e) => applyHotspot('pickup', e.target.value)}
+          defaultValue=""
+        >
           <option value="">Hotspot…</option>
           {Object.keys(HOTSPOTS).map((h) => (
             <option key={h} value={h}>{h}</option>
           ))}
         </select>
-        <button type="button" onClick={() => setMapMode(mapMode === 'pickup' ? 'none' : 'pickup')} className={`text-xs px-2 py-1 rounded ${mapMode === 'pickup' ? 'bg-emerald-600 text-white' : 'bg-gray-200'}`}>
+        <button
+          type="button"
+          onClick={() => setMapMode(mapMode === 'pickup' ? 'none' : 'pickup')}
+          className={`text-xs px-2 py-1 rounded ${mapMode === 'pickup' ? 'bg-emerald-600 text-white' : 'bg-gray-200'}`}
+        >
           Map
         </button>
       </div>
-      <div className="flex gap-2">
-        <input className="border p-1 w-1/2" value={pickupLat} onChange={(e) => setPickupLat(e.target.value)} placeholder="pickup lat" />
-        <input className="border p-1 w-1/2" value={pickupLng} onChange={(e) => setPickupLng(e.target.value)} placeholder="pickup lng" />
+      <div className="flex gap-1 pl-16">
+        <span className="font-mono text-[10px] text-gray-600 bg-gray-100 rounded px-1.5 py-0.5">{pickupLat}</span>
+        <span className="font-mono text-[10px] text-gray-600 bg-gray-100 rounded px-1.5 py-0.5">{pickupLng}</span>
       </div>
-      <div className="flex gap-2 items-center">
-        <span className="text-xs font-medium w-14">Dropoff</span>
-        <select className="border p-1 flex-1 text-xs" onChange={(e) => applyHotspot('dropoff', e.target.value)}>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium w-16">Dropoff</span>
+        <select
+          className="border p-1 flex-1 text-xs"
+          onChange={(e) => applyHotspot('dropoff', e.target.value)}
+          defaultValue=""
+        >
           <option value="">Hotspot…</option>
           {Object.keys(HOTSPOTS).map((h) => (
             <option key={h} value={h}>{h}</option>
           ))}
         </select>
-        <button type="button" onClick={() => setMapMode(mapMode === 'dropoff' ? 'none' : 'dropoff')} className={`text-xs px-2 py-1 rounded ${mapMode === 'dropoff' ? 'bg-red-600 text-white' : 'bg-gray-200'}`}>
+        <button
+          type="button"
+          onClick={() => setMapMode(mapMode === 'dropoff' ? 'none' : 'dropoff')}
+          className={`text-xs px-2 py-1 rounded ${mapMode === 'dropoff' ? 'bg-red-600 text-white' : 'bg-gray-200'}`}
+        >
           Map
         </button>
       </div>
-      <div className="flex gap-2">
-        <input className="border p-1 w-1/2" value={dropoffLat} onChange={(e) => setDropoffLat(e.target.value)} placeholder="dropoff lat" />
-        <input className="border p-1 w-1/2" value={dropoffLng} onChange={(e) => setDropoffLng(e.target.value)} placeholder="dropoff lng" />
+      <div className="flex gap-1 pl-16">
+        <span className="font-mono text-[10px] text-gray-600 bg-gray-100 rounded px-1.5 py-0.5">{dropoffLat}</span>
+        <span className="font-mono text-[10px] text-gray-600 bg-gray-100 rounded px-1.5 py-0.5">{dropoffLng}</span>
       </div>
       {mapMode !== 'none' && (
         <div className="text-xs text-blue-600">Click on the map to set {mapMode} coordinates.</div>
       )}
-      <button type="submit" disabled={loading} className="bg-blue-600 text-white px-3 py-1 rounded">
+      <button type="submit" disabled={loading} className="bg-blue-600 text-white px-3 py-1 rounded text-sm">
         {loading ? 'Creating...' : 'Create Order'}
       </button>
     </form>

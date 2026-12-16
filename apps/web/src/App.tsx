@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { MapView } from './components/MapView';
 import { OrderForm } from './components/OrderForm';
 import { SimulatorPanel } from './components/SimulatorPanel';
@@ -18,8 +18,15 @@ export default function App() {
   const clearOrderOfferExpires = useStore((s) => s.clearOrderOfferExpires);
   const recordDispatchTime = useStore((s) => s.recordDispatchTime);
   const orders = useStore((s) => s.orders);
+  const setSimulatorRunning = useStore((s) => s.setSimulatorRunning);
+  const [socketConnected, setSocketConnected] = useState(socket.connected);
 
   useEffect(() => {
+    const onConnect = () => setSocketConnected(true);
+    const onDisconnect = () => setSocketConnected(false);
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    setSocketConnected(socket.connected);
     socket.on(SocketEvents.RIDER_LOCATION, (p: any) => {
       setRider(p.riderId, { lat: p.lat, lng: p.lng });
     });
@@ -49,6 +56,8 @@ export default function App() {
       socket.off(SocketEvents.ORDER_STATE_CHANGED);
       socket.off(SocketEvents.ORDER_EVENT);
       socket.off(SocketEvents.DISPATCH_OFFER);
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
     };
   }, [setRider, setOrder, addAuditEvent, setOrderOfferExpires, clearOrderOfferExpires, recordDispatchTime]);
 
@@ -62,18 +71,25 @@ export default function App() {
     list.forEach((r: any) => {
       if (r?.id) setRider(r.id, { lat: r.lat, lng: r.lng });
     });
+    setSimulatorRunning(true);
   }
 
   return (
     <div className="h-screen flex flex-col bg-gray-100">
-      <header className="p-3 bg-slate-900 text-white flex items-center justify-between">
+      <header className="p-3 bg-slate-900 text-white flex items-center justify-between gap-3">
         <h1 className="font-bold">Logistics Dispatch Control Center</h1>
-        <button
-          className="bg-emerald-600 px-3 py-1 rounded text-sm"
-          onClick={() => void handleSpawn()}
-        >
-          Spawn 10 Riders (Dhaka)
-        </button>
+        <div className="flex items-center gap-3">
+          <div className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium ${socketConnected ? 'bg-emerald-900/60 text-emerald-200' : 'bg-red-900/60 text-red-200'}`}>
+            <span className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
+            Socket: {socketConnected ? 'Connected' : 'Disconnected'}
+          </div>
+          <button
+            className="bg-emerald-600 px-3 py-1 rounded text-sm"
+            onClick={() => void handleSpawn()}
+          >
+            Spawn 10 Riders (Dhaka)
+          </button>
+        </div>
       </header>
       <div className="p-2">
         <KpiBar />

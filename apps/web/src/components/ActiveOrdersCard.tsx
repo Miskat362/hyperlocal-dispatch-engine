@@ -50,7 +50,7 @@ export function ActiveOrdersCard() {
                 </span>
               </div>
               <div className="text-gray-600 mt-1">
-                Rider: {o.riderId ? o.riderId.slice(0, 8) : '—'}
+                Rider: {o.riderId ? o.riderId.slice(0, 6) : '—'}
               </div>
               {o.state === 'OFFERED' && expires && (
                 <div className="mt-1">

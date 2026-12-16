@@ -211,7 +211,7 @@ export function MapView() {
           const o = riderOrderFor(id, orders);
           const html = `
             <div style="font-size:12px;line-height:1.4">
-              <div style="font-weight:700;margin-bottom:4px">Rider ${id.slice(0, 8)}</div>
+              <div style="font-weight:700;margin-bottom:4px">Rider ${id.slice(0, 6)}</div>
               <div>Status: <b>${status}</b></div>
               <div>Order: ${o ? o.id.slice(0, 8) + ' (' + o.state + ')' : 'none'}</div>
             </div>`;
@@ -290,5 +290,25 @@ export function MapView() {
     // no-op placeholder; draft shown via form
   }, [draftPickup, draftDropoff]);
 
-  return <div ref={containerRef} className="w-full h-full min-h-[400px]" />;
+  return (
+    <div className="relative w-full h-full min-h-[400px]">
+      <div ref={containerRef} className="w-full h-full min-h-[400px]" />
+      <div className="absolute bottom-3 left-3 z-10 bg-white/80 backdrop-blur rounded-lg shadow px-3 py-2 text-xs space-y-1.5">
+        <div className="font-semibold text-gray-800">Legend</div>
+        <div className="text-[10px] text-gray-500 uppercase tracking-wide">Rider Status</div>
+        <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />Idle</div>
+        <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" />Offered</div>
+        <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" />On Delivery</div>
+        <div className="text-[10px] text-gray-500 uppercase tracking-wide pt-1">Route Lines</div>
+        <div className="flex items-center gap-2">
+          <span className="inline-block w-6 border-t-2 border-dashed border-amber-500" />
+          Dashed: To Pickup
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="inline-block w-6 border-t-2 border-solid border-blue-600" />
+          Solid: To Dropoff
+        </div>
+      </div>
+    </div>
+  );
 }

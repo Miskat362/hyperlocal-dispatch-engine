@@ -17,6 +17,8 @@ interface StoreState {
   draftPickup: { lat: number; lng: number } | null;
   draftDropoff: { lat: number; lng: number } | null;
   dispatchTimes: number[];
+  simulatorRunning: boolean;
+  setSimulatorRunning: (running: boolean) => void;
   setRider: (id: string, pos: { lat: number; lng: number }) => void;
   removeRider: (id: string) => void;
   clearRiders: () => void;
@@ -51,6 +53,8 @@ export const useStore = create<StoreState>((set) => ({
   draftPickup: null,
   draftDropoff: null,
   dispatchTimes: [],
+  simulatorRunning: false,
+  setSimulatorRunning: (running) => set({ simulatorRunning: running }),
   setRider: (id, pos) =>
     set((s) => {
       const prev = s.riders[id];
