@@ -19,7 +19,7 @@ interface StoreState {
   dispatchTimes: number[];
   simulatorRunning: boolean;
   setSimulatorRunning: (running: boolean) => void;
-  setRider: (id: string, pos: { lat: number; lng: number }) => void;
+  setRider: (id: string, pos: { lat: number; lng: number; heading?: number }) => void;
   removeRider: (id: string) => void;
   clearRiders: () => void;
   setOrder: (order: Order) => void;
@@ -58,8 +58,8 @@ export const useStore = create<StoreState>((set) => ({
   setRider: (id, pos) =>
     set((s) => {
       const prev = s.riders[id];
-      let heading = prev?.heading ?? 0;
-      if (prev && !(prev.lat === pos.lat && prev.lng === pos.lng)) {
+      let heading = pos.heading ?? prev?.heading ?? 0;
+      if (pos.heading === undefined && prev && !(prev.lat === pos.lat && prev.lng === pos.lng)) {
         heading = bearing(prev.lat, prev.lng, pos.lat, pos.lng);
       }
       return {

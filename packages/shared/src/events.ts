@@ -12,6 +12,8 @@ export interface RiderLocationPayload {
   riderId: string;
   lat: number;
   lng: number;
+  heading: number;
+  status: string;
   timestamp: string;
 }
 

@@ -122,6 +122,14 @@ export async function acceptOrder(orderId: string, riderId: string): Promise<Acc
     });
   }
 
+  // Immediately switch simulated rider to TO_PICKUP (in addition to pub/sub).
+  try {
+    const movement = await import('../simulator/movement.js');
+    await movement.onOrderAccepted(riderId, orderId).catch(() => undefined);
+  } catch {
+    // movement module may be unavailable in some test contexts
+  }
+
   return { ok: true };
 }
 

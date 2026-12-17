@@ -49,6 +49,15 @@ function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number):
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function bearing(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = Math.PI / 180;
+  const y = Math.sin((lng2 - lng1) * toRad) * Math.cos(lat2 * toRad);
+  const x =
+    Math.cos(lat1 * toRad) * Math.sin(lat2 * toRad) -
+    Math.sin(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.cos((lng2 - lng1) * toRad);
+  return (Math.atan2(y, x) * 180) / Math.PI;
+}
+
 // In-memory OSRM route cache, keyed by rounded lng,lat -> lng,lat
 export const routeCache = new Map<string, [number, number][]>();
 
@@ -149,84 +158,100 @@ export async function tick() {
   if (tickInProgress) return;
   tickInProgress = true;
   try {
-    const metersPerTick = (speedKmh * 1000) / 3600 * 2; // 2s tick
+    const baseMetersPerTick = (speedKmh * 1000) / 3600; // per 1s tick
     for (const r of simRiders.values()) {
-      const rider = await getRider(r.id);
-      if (!rider || rider.status === 'OFFLINE') continue;
+      try {
+        const rider = await getRider(r.id);
+        if (!rider || rider.status === 'OFFLINE') continue;
 
-      if (r.phase === 'ROAM') {
-        await ensureRoamRoute(r);
-      } else {
-        if (r.route.length < 2) {
-          const tLat = r.phase === 'TO_PICKUP' ? r.pickupLat : r.dropoffLat;
-          const tLng = r.phase === 'TO_PICKUP' ? r.pickupLng : r.dropoffLng;
-          await setRoute(r, tLat, tLng);
-        }
-      }
-      if (r.route.length < 2) continue;
+        const metersPerTick = r.phase === 'ROAM'
+          ? Math.max(40, baseMetersPerTick)
+          : Math.max(135, baseMetersPerTick);
 
-      // determine final target for arrival threshold
-      let targetLat = r.lat;
-      let targetLng = r.lng;
-      if (r.phase === 'TO_PICKUP') {
-        targetLat = r.pickupLat;
-        targetLng = r.pickupLng;
-      } else if (r.phase === 'TO_DROPOFF') {
-        targetLat = r.dropoffLat;
-        targetLng = r.dropoffLng;
-      } else if (r.route.length > 0) {
-        const last = r.route[r.route.length - 1]!;
-        targetLng = last[0];
-        targetLat = last[1];
-      }
-
-      // advance position toward the current (next) waypoint
-      if (r.idx >= r.route.length - 1) {
-        const last = r.route[r.route.length - 1]!;
-        const dist = distanceMeters(r.lat, r.lng, last[1], last[0]);
-        if (dist <= 5) {
-          r.idx = r.route.length; // signal completion
-        } else if (dist === 0) {
-          r.idx = r.route.length - 1;
+        if (r.phase === 'ROAM') {
+          await ensureRoamRoute(r);
         } else {
-          const frac = Math.min(1, metersPerTick / dist);
-          r.lat = r.lat + (last[1] - r.lat) * frac;
-          r.lng = r.lng + (last[0] - r.lng) * frac;
-          if (frac >= 1) r.idx = r.route.length - 1;
+          if (r.route.length < 2) {
+            const tLat = r.phase === 'TO_PICKUP' ? r.pickupLat : r.dropoffLat;
+            const tLng = r.phase === 'TO_PICKUP' ? r.pickupLng : r.dropoffLng;
+            await setRoute(r, tLat, tLng);
+          }
         }
-      } else {
-        const nextIdx = r.idx + 1;
-        const next = r.route[nextIdx]!;
-        const segDist = distanceMeters(r.lat, r.lng, next[1], next[0]);
-        if (segDist <= metersPerTick || segDist === 0) {
-          r.lat = next[1];
-          r.lng = next[0];
-          r.idx = nextIdx;
+        if (r.route.length < 2) continue;
+
+        // determine final target for arrival threshold
+        let targetLat = r.lat;
+        let targetLng = r.lng;
+        if (r.phase === 'TO_PICKUP') {
+          targetLat = r.pickupLat;
+          targetLng = r.pickupLng;
+        } else if (r.phase === 'TO_DROPOFF') {
+          targetLat = r.dropoffLat;
+          targetLng = r.dropoffLng;
+        } else if (r.route.length > 0) {
+          const last = r.route[r.route.length - 1]!;
+          targetLng = last[0];
+          targetLat = last[1];
+        }
+
+        const oldLat = r.lat;
+        const oldLng = r.lng;
+
+        // advance position toward the current (next) waypoint
+        if (r.idx >= r.route.length - 1) {
+          const last = r.route[r.route.length - 1]!;
+          const dist = distanceMeters(r.lat, r.lng, last[1], last[0]);
+          if (dist <= 5) {
+            r.idx = r.route.length; // signal completion
+          } else if (dist === 0) {
+            r.idx = r.route.length - 1;
+          } else {
+            const frac = Math.min(1, metersPerTick / dist);
+            r.lat = r.lat + (last[1] - r.lat) * frac;
+            r.lng = r.lng + (last[0] - r.lng) * frac;
+            if (frac >= 1) r.idx = r.route.length - 1;
+          }
         } else {
-          const frac = metersPerTick / segDist;
-          r.lat = r.lat + (next[1] - r.lat) * frac;
-          r.lng = r.lng + (next[0] - r.lng) * frac;
+          const nextIdx = r.idx + 1;
+          const next = r.route[nextIdx]!;
+          const segDist = distanceMeters(r.lat, r.lng, next[1], next[0]);
+          if (segDist <= metersPerTick || segDist === 0) {
+            r.lat = next[1];
+            r.lng = next[0];
+            r.idx = nextIdx;
+          } else {
+            const frac = metersPerTick / segDist;
+            r.lat = r.lat + (next[1] - r.lat) * frac;
+            r.lng = r.lng + (next[0] - r.lng) * frac;
+          }
         }
-      }
 
-      // snap to final target on the last segment, tight threshold
-      const distToTarget = distanceMeters(r.lat, r.lng, targetLat, targetLng);
-      const atFinalSegment = r.idx >= r.route.length - 1;
-      if (r.phase !== 'ROAM' && atFinalSegment && distToTarget <= 15) {
-        r.lat = targetLat;
-        r.lng = targetLng;
-      }
-
-      await upsertRiderLocation(r.id, r.lat, r.lng);
-
-      // arrival handling
-      if (r.phase !== 'ROAM') {
-        const steppedPastEnd = r.route.length > 0 && r.idx >= r.route.length;
-        const atLastWaypoint = r.idx === r.route.length - 1 || r.idx === r.route.length;
-        const nearTarget = distanceMeters(r.lat, r.lng, targetLat, targetLng) <= 15;
-        if (steppedPastEnd || (atLastWaypoint && nearTarget)) {
-          await handleArrival(r);
+        // snap to final target on the last segment, tight threshold
+        const distToTarget = distanceMeters(r.lat, r.lng, targetLat, targetLng);
+        const atFinalSegment = r.idx >= r.route.length - 1;
+        if (r.phase !== 'ROAM' && atFinalSegment && distToTarget <= 15) {
+          r.lat = targetLat;
+          r.lng = targetLng;
         }
+
+        const heading = (oldLat !== r.lat || oldLng !== r.lng)
+          ? bearing(oldLat, oldLng, r.lat, r.lng)
+          : 0;
+        const status = r.phase === 'ROAM' ? 'ONLINE' : 'ON_DELIVERY';
+        await upsertRiderLocation(r.id, r.lat, r.lng, heading, status);
+
+        // arrival handling
+        if (r.phase !== 'ROAM') {
+          const steppedPastEnd = r.route.length > 0 && r.idx >= r.route.length;
+          const atLastWaypoint = r.idx === r.route.length - 1 || r.idx === r.route.length;
+          const nearTarget = distanceMeters(r.lat, r.lng, targetLat, targetLng) <= 15;
+          if (steppedPastEnd || (atLastWaypoint && nearTarget)) {
+            await handleArrival(r);
+          }
+        }
+      } catch (err) {
+        // eslint-disable-next-line no-console
+        console.error('simulator tick rider error', r.id, err);
       }
     }
   } finally {
@@ -263,8 +288,8 @@ export function startSimulator(opts: { acceptRate?: number; speedKmh?: number } 
   speedKmh = opts.speedKmh ?? speedKmh;
   if (intervalHandle) return;
   intervalHandle = setInterval(() => {
-    void tick();
-  }, 2000);
+    void tick().catch((err) => console.error('simulator tick failed', err));
+  }, 1000);
 }
 
 export const startSimulation = startSimulator;
@@ -321,8 +346,8 @@ export async function resetSimulatedRiders() {
 }
 
 // offer handling
-redisSub.subscribe(Channels.DISPATCH_OFFER);
-redisSub.on('message', (channel: string, message: string) => {
+if (typeof redisSub.subscribe === 'function') redisSub.subscribe(Channels.DISPATCH_OFFER);
+if (typeof redisSub.on === 'function') redisSub.on('message', (channel: string, message: string) => {
   if (channel !== Channels.DISPATCH_OFFER) return;
   let payload: any;
   try {
@@ -335,11 +360,11 @@ redisSub.on('message', (channel: string, message: string) => {
   if (!riderId || !orderId) return;
   if (!simulatedIds.has(riderId)) return;
 
-  const delay = 2000 + Math.random() * 2000;
-  const willAccept = Math.random() < acceptRate;
-
   const timer = setTimeout(async () => {
     pendingTimers.delete(timer);
+    const rider = await getRider(riderId).catch(() => null);
+    if (!rider || rider.status !== 'ONLINE') return;
+    const willAccept = Math.random() < acceptRate;
     if (willAccept) {
       await acceptOrder(orderId, riderId).catch(() => undefined);
       await onOrderAccepted(riderId, orderId);
@@ -358,6 +383,6 @@ redisSub.on('message', (channel: string, message: string) => {
         await updateOrderState(orderId, 'EXHAUST').catch(() => undefined);
       }
     }
-  }, willAccept ? delay : 1000 + Math.random() * 2000);
+  }, 1500);
   pendingTimers.add(timer);
 });

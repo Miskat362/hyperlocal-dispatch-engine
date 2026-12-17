@@ -1,7 +1,7 @@
 # Progress
 
 ## Current Project Phase
-Implementation complete (Tasks 1–18): UI polish + live simulator accept-rate control + unified rider labels; branch feat/ui-polish-and-live-sim-controls
+Implementation complete (Tasks 1–20): end-to-end rider telemetry & simulator fix; branch fix/end-to-end-rider-telemetry-and-sim
 
 ## Agreed Architecture (Summary)
 - Monorepo: pnpm workspaces (`apps/api`, `apps/web`, `packages/shared`)
@@ -32,6 +32,7 @@ Implementation complete (Tasks 1–18): UI polish + live simulator accept-rate c
 - Task 17: fix rider movement tick (incremental waypoint advancement + sequential arrival) and BullMQ offer timeout reassignment (guard allows expired offer key); verified live: rider completes PICKED_UP -> DELIVERED and ignored offer reassigns after 15s; branch fix/movement-tick-and-timeout-reassign
 - Task 18: compact sidebar layout, floating map legend + socket status pill, live accept-rate slider, unified 6-char rider labels, spawn sets simulator running; branch feat/ui-polish-and-live-sim-controls
 - Task 19: bulletproof simulator movement (fix frozen bike on accept/config update): reset waypoint index on leg switch, guarantee >=2 waypoints, centralize route building, reentrancy guard, config update without touching timer; added movement.test.ts (3 tests); branch fix/bulletproof-simulator-movement
+- Task 20: end-to-end rider telemetry & simulator fix: 1000ms tick, phase-based speeds (idle ~40m, delivery ~135m), publish heading/status, gateway broadcasts alias, frontend applies heading, spawn auto-starts simulator, acceptRate evaluated after 1.5s, GET /riders active only, direct onOrderAccepted from acceptOrder; branch fix/end-to-end-rider-telemetry-and-sim
 
 ## Modified Files & Architecture Notes
 - See git log for per-task commits.

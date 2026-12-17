@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { riders } from '../db/schema.js';
@@ -35,7 +35,13 @@ export async function setRiderStatus(id: string, status: RiderStatus): Promise<v
   await db.update(riders).set({ status, lastSeen: new Date() }).where(eq(riders.id, id));
 }
 
-export async function upsertRiderLocation(id: string, lat: number, lng: number): Promise<void> {
+export async function upsertRiderLocation(
+  id: string,
+  lat: number,
+  lng: number,
+  heading?: number,
+  status?: string,
+): Promise<void> {
   await db
     .update(riders)
     .set({
@@ -45,5 +51,17 @@ export async function upsertRiderLocation(id: string, lat: number, lng: number):
       location: sql`ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)` as unknown as string,
     })
     .where(eq(riders.id, id));
-  void publish(Channels.RIDER_LOCATION, { riderId: id, lat, lng, timestamp: new Date().toISOString() });
+  void publish(Channels.RIDER_LOCATION, {
+    riderId: id,
+    lat,
+    lng,
+    heading: heading ?? 0,
+    status: status ?? 'ONLINE',
+    timestamp: new Date().toISOString(),
+  });
+}
+
+export async function listActiveRiders(): Promise<Rider[]> {
+  const rows = await db.select().from(riders).where(inArray(riders.status, ['ONLINE', 'ON_DELIVERY']));
+  return rows.map(toRider);
 }

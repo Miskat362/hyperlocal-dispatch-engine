@@ -1,8 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { riderLocationSchema } from '@logistics/shared';
-import { createRider, getRider, setRiderStatus, upsertRiderLocation } from '../domain/riders.js';
+import { createRider, getRider, setRiderStatus, upsertRiderLocation, listActiveRiders } from '../domain/riders.js';
 
 export async function ridersRoutes(app: FastifyInstance): Promise<void> {
+  app.get('/riders', async () => {
+    return listActiveRiders();
+  });
   app.post('/riders', async (req, reply) => {
     const body = (req.body ?? {}) as { name?: string; lat?: number; lng?: number };
     const name = body.name ?? 'Rider';
