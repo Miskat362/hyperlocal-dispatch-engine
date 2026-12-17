@@ -31,6 +31,7 @@ Implementation complete (Tasks 1–18): UI polish + live simulator accept-rate c
 - Task 16: fix TO_DROPOFF OSRM fallback (in-memory route cache + 600ms retry) and sequential U-turn arrival (<=15m on final segment); backend /route endpoint + MapView reuse; branch fix/dropoff-osrm-and-uturn-arrival
 - Task 17: fix rider movement tick (incremental waypoint advancement + sequential arrival) and BullMQ offer timeout reassignment (guard allows expired offer key); verified live: rider completes PICKED_UP -> DELIVERED and ignored offer reassigns after 15s; branch fix/movement-tick-and-timeout-reassign
 - Task 18: compact sidebar layout, floating map legend + socket status pill, live accept-rate slider, unified 6-char rider labels, spawn sets simulator running; branch feat/ui-polish-and-live-sim-controls
+- Task 19: bulletproof simulator movement (fix frozen bike on accept/config update): reset waypoint index on leg switch, guarantee >=2 waypoints, centralize route building, reentrancy guard, config update without touching timer; added movement.test.ts (3 tests); branch fix/bulletproof-simulator-movement
 
 ## Modified Files & Architecture Notes
 - See git log for per-task commits.
@@ -41,6 +42,7 @@ Implementation complete (Tasks 1–18): UI polish + live simulator accept-rate c
 - DB-dependent tests pass with .env (Neon + Redis Cloud verified).
 
 ## Next Immediate Steps (Implementation Roadmap)
+- Merge fix/bulletproof-simulator-movement PR on GitHub.
 - Manual demo walkthrough with cloud DB/Redis credentials.
 - Merge feat/web-dispatch-ui PR on GitHub.
 - Review/merge fix/dropoff-osrm-and-uturn-arrival PR on GitHub.
