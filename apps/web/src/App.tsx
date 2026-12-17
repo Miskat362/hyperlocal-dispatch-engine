@@ -27,9 +27,11 @@ export default function App() {
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     setSocketConnected(socket.connected);
-    socket.on(SocketEvents.RIDER_LOCATION, (p: any) => {
-      setRider(p.riderId, { lat: p.lat, lng: p.lng });
-    });
+    const handleRiderLocation = (p: any) => {
+      setRider(p.riderId, { lat: p.lat, lng: p.lng, heading: p.heading });
+    };
+    socket.on(SocketEvents.RIDER_LOCATION, handleRiderLocation);
+    socket.on('RIDER_LOCATION_UPDATED', handleRiderLocation);
     socket.on(SocketEvents.ORDER_STATE_CHANGED, (p: any) => {
       const existing = useStore.getState().orders[p.orderId];
       if (existing) {
@@ -52,7 +54,8 @@ export default function App() {
       if (p?.orderId && p?.expiresAt) setOrderOfferExpires(p.orderId, p.expiresAt);
     });
     return () => {
-      socket.off(SocketEvents.RIDER_LOCATION);
+      socket.off(SocketEvents.RIDER_LOCATION, handleRiderLocation);
+      socket.off('RIDER_LOCATION_UPDATED', handleRiderLocation);
       socket.off(SocketEvents.ORDER_STATE_CHANGED);
       socket.off(SocketEvents.ORDER_EVENT);
       socket.off(SocketEvents.DISPATCH_OFFER);

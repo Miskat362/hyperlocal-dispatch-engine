@@ -33,6 +33,10 @@ export function initGateway(fastify: FastifyInstance): Server {
       // keep raw
     }
     io?.emit(channel, payload);
+    // Alias for clients/tests expecting the updated event name.
+    if (channel === Channels.RIDER_LOCATION) {
+      io?.emit('RIDER_LOCATION_UPDATED', payload);
+    }
   });
 
   return io;
