@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc --noEmit -p . && vite build",
     "test": "vitest run --passWithNoTests",
-    "dev": "vite"
+    "dev": "vite",
+    "preview": "vite preview"
   },
   "dependencies": {
     "@logistics/shared": "workspace:*",

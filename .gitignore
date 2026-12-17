@@ -28,3 +28,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 coverage/
+
+# Personal AI workflow / planning files (keep locally, not tracked)
+AGENTS.md
+.agents/
+PROGRESS.md
+TECH_STACK.md
+docs/superpowers/
