@@ -1,4 +1,6 @@
 # Real-Time Logistics & Rider Dispatch Engine
+n![Live Dispatch Control Center](docs/images/demo.png)
+
 
 A TypeScript fullstack dispatch core: **Redis GEO** radius matching, **atomic accept via Redis Lua**, **BullMQ** 15 s timeout/reassignment, **PostGIS** persistence, **Socket.io** live tracking, **MapLibre** map, a **Dhaka rider simulator** with OSRM road routing, and a live audit log.
 
