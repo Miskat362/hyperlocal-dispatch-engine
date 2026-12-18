@@ -9,7 +9,7 @@ import {
   stopSimulator,
   resetSimulatedRiders,
   fetchRoute,
-  setAcceptRate,
+  updateSimulationConfig,
 } from '../simulator/movement.js';
 
 const DHAKA_LAT = 23.8103;
@@ -30,6 +30,7 @@ export async function simulateRoutes(app: FastifyInstance): Promise<void> {
       registerSimulatedRider(rider.id, lat, lng);
       riders.push({ ...rider, status: 'ONLINE' });
     }
+    startSimulator({ acceptRate: 0.7 });
     return { spawned: riders.length, riders };
   });
 
@@ -62,7 +63,7 @@ export async function simulateRoutes(app: FastifyInstance): Promise<void> {
     if (!parsed.success) {
       return reply.status(400).send({ error: 'invalid acceptRate' });
     }
-    setAcceptRate(parsed.data.acceptRate);
+    updateSimulationConfig({ acceptRate: parsed.data.acceptRate });
     return { ok: true, acceptRate: parsed.data.acceptRate };
   });
 
