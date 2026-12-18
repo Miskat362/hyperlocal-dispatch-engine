@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc --noEmit -p .",
     "test": "vitest run",
-    "dev": "tsx src/index.ts"
+    "dev": "tsx src/index.ts",
+    "benchmark:race": "tsx tests/load/concurrent-accept.ts"
   },
   "dependencies": {
     "@logistics/shared": "workspace:*",
