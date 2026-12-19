@@ -9,9 +9,9 @@ export function KpiBar() {
   const metrics = useMemo(() => {
     const onlineRiders = Object.keys(riders).length;
     const activeDeliveries = Object.values(orders).filter((o) =>
-      o.state === 'DISPATCHING' || o.state === 'OFFERED' || o.state === 'ACCEPTED'
+      o.state === 'DISPATCHING' || o.state === 'OFFERED' || o.state === 'ACCEPTED' || o.state === 'PICKED_UP'
     ).length;
-    const completed = dispatchTimes.length;
+    const completed = Object.values(orders).filter((o) => o.state === 'DELIVERED').length;
     const avg = dispatchTimes.length
       ? Math.round(dispatchTimes.reduce((a, b) => a + b, 0) / dispatchTimes.length / 1000)
       : 0;

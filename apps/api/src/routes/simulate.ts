@@ -7,6 +7,7 @@ import {
   registerSimulatedRider,
   startSimulator,
   stopSimulator,
+  resetSimulatedRiders,
 } from '../simulator/movement.js';
 
 const DHAKA_LAT = 23.8103;
@@ -16,6 +17,7 @@ export async function simulateRoutes(app: FastifyInstance): Promise<void> {
   app.post('/simulate/spawn', async (req, reply) => {
     const parsed = spawnSimulatorSchema.safeParse(req.body ?? {});
     const count = parsed.success ? parsed.data.count : 10;
+    await resetSimulatedRiders();
     const riders = [];
     for (let i = 0; i < count; i++) {
       const lat = DHAKA_LAT + (Math.random() - 0.5) * 0.1;
@@ -33,8 +35,8 @@ export async function simulateRoutes(app: FastifyInstance): Promise<void> {
     const parsed = spawnSimulatorSchema.safeParse(req.body ?? {});
     const count = parsed.success ? parsed.data.count : 10;
     const acceptRate = parsed.success ? parsed.data.acceptRate : 0.7;
-    // spawn if needed
-          const riders = [];
+    await resetSimulatedRiders();
+    const riders = [];
     for (let i = 0; i < count; i++) {
       const lat = DHAKA_LAT + (Math.random() - 0.5) * 0.1;
       const lng = DHAKA_LNG + (Math.random() - 0.5) * 0.1;

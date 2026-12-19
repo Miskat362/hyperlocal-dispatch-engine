@@ -3,6 +3,8 @@ export type OrderState =
   | 'DISPATCHING'
   | 'OFFERED'
   | 'ACCEPTED'
+  | 'PICKED_UP'
+  | 'DELIVERED'
   | 'NO_RIDER_FOUND'
   | 'CANCELLED';
 
@@ -11,6 +13,8 @@ export type OrderEvent =
   | 'DISPATCH'
   | 'OFFER'
   | 'ACCEPT'
+  | 'PICKUP'
+  | 'DELIVER'
   | 'DECLINE'
   | 'TIMEOUT'
   | 'EXHAUST'

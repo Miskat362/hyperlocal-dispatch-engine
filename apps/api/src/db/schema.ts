@@ -7,6 +7,8 @@ export const orderStateEnum = pgEnum('order_state', [
   'DISPATCHING',
   'OFFERED',
   'ACCEPTED',
+  'PICKED_UP',
+  'DELIVERED',
   'NO_RIDER_FOUND',
   'CANCELLED',
 ]);
@@ -15,6 +17,8 @@ export const orderEventEnum = pgEnum('order_event', [
   'DISPATCH',
   'OFFER',
   'ACCEPT',
+  'PICKUP',
+  'DELIVER',
   'DECLINE',
   'TIMEOUT',
   'EXHAUST',

@@ -13,14 +13,14 @@ type RiderStatus = 'IDLE' | 'OFFERED' | 'ON_DELIVERY';
 function riderStatusFor(id: string, orders: Record<string, Order>): RiderStatus {
   for (const o of Object.values(orders)) {
     if (o.riderId === id && o.state === 'OFFERED') return 'OFFERED';
-    if (o.riderId === id && o.state === 'ACCEPTED') return 'ON_DELIVERY';
+    if (o.riderId === id && (o.state === 'ACCEPTED' || o.state === 'PICKED_UP')) return 'ON_DELIVERY';
   }
   return 'IDLE';
 }
 
 function riderOrderFor(id: string, orders: Record<string, Order>): Order | null {
   for (const o of Object.values(orders)) {
-    if (o.riderId === id && (o.state === 'OFFERED' || o.state === 'ACCEPTED')) return o;
+    if (o.riderId === id && (o.state === 'OFFERED' || o.state === 'ACCEPTED' || o.state === 'PICKED_UP')) return o;
   }
   return null;
 }

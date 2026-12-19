@@ -27,7 +27,8 @@ describe('state machine', () => {
     expect(transition('CREATED', 'ACCEPT')).toBeNull();
   });
   it('isTerminal', () => {
-    expect(isTerminal('ACCEPTED')).toBe(true);
+    expect(isTerminal('DELIVERED')).toBe(true);
+    expect(isTerminal('ACCEPTED')).toBe(false);
     expect(isTerminal('CREATED')).toBe(false);
   });
 });

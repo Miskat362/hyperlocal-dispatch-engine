@@ -2,8 +2,9 @@ import { redis, redisSub } from '../redis/client.js';
 import { Channels } from '../redis/pubsub.js';
 import { upsertRiderLocation, setRiderStatus, getRider } from '../domain/riders.js';
 import { acceptOrder } from '../domain/dispatch.js';
-import { updateOrderState, appendAttemptedRider } from '../domain/orders.js';
+import { updateOrderState, getOrder, appendAttemptedRider } from '../domain/orders.js';
 import { startDispatch } from '../domain/dispatch.js';
+import { addRiderGeo, removeRiderGeo } from '../redis/geo.js';
 
 interface SimRider {
   id: string;
@@ -13,6 +14,12 @@ interface SimRider {
   idx: number;
   targetLat: number;
   targetLng: number;
+  phase: 'ROAM' | 'TO_PICKUP' | 'TO_DROPOFF';
+  orderId: string | null;
+  pickupLat: number;
+  pickupLng: number;
+  dropoffLat: number;
+  dropoffLng: number;
 }
 
 const simRiders = new Map<string, SimRider>();
@@ -52,34 +59,82 @@ function straightLine(lat: number, lng: number, tLat: number, tLng: number): [nu
   return pts;
 }
 
-async function ensureRoute(r: SimRider) {
+async function setRoute(r: SimRider, tLat: number, tLng: number) {
+  r.targetLat = tLat;
+  r.targetLng = tLng;
+  const route = await fetchRoute(r.lat, r.lng, tLat, tLng);
+  r.route = route ?? straightLine(r.lat, r.lng, tLat, tLng);
+  r.idx = 0;
+}
+
+async function ensureRoamRoute(r: SimRider) {
   if (r.route.length > 0 && r.idx < r.route.length - 1) return;
   const t = randomDhaka();
-  r.targetLat = t.lat;
-  r.targetLng = t.lng;
-  const route = await fetchRoute(r.lat, r.lng, t.lat, t.lng);
-  r.route = route ?? straightLine(r.lat, r.lng, t.lat, t.lng);
-  r.idx = 0;
+  await setRoute(r, t.lat, t.lng);
 }
 
 async function tick() {
   for (const r of simRiders.values()) {
     const rider = await getRider(r.id);
-    if (!rider || rider.status !== 'ONLINE') continue;
-    await ensureRoute(r);
-    if (r.idx < r.route.length - 1) {
+    if (!rider || rider.status === 'OFFLINE') continue;
+    if (r.phase === 'ROAM') {
+      await ensureRoamRoute(r);
+    } else {
+      if (r.route.length === 0) {
+        const tLat = r.phase === 'TO_PICKUP' ? r.pickupLat : r.dropoffLat;
+        const tLng = r.phase === 'TO_PICKUP' ? r.pickupLng : r.dropoffLng;
+        await setRoute(r, tLat, tLng);
+      }
+    }
+    if (r.route.length > 0 && r.idx < r.route.length - 1) {
       r.idx += 1;
     }
-    const [lng, lat] = r.route[r.idx]!;
+    if (r.route.length === 0) continue;
+    const pt = r.route[r.idx];
+    if (!pt) continue;
+    const [lng, lat] = pt;
     r.lat = lat;
     r.lng = lng;
     await upsertRiderLocation(r.id, lat, lng);
+
+    // arrival handling for delivery phases
+    if (r.phase !== 'ROAM' && r.idx >= r.route.length - 1) {
+      if (r.phase === 'TO_PICKUP' && r.orderId) {
+        await updateOrderState(r.orderId, 'PICKUP', r.id).catch(() => undefined);
+        r.phase = 'TO_DROPOFF';
+        r.route = [];
+        r.idx = 0;
+      } else if (r.phase === 'TO_DROPOFF' && r.orderId) {
+        await updateOrderState(r.orderId, 'DELIVER', r.id).catch(() => undefined);
+        await setRiderStatus(r.id, 'ONLINE');
+        await addRiderGeo(r.id, r.lng, r.lat);
+        r.phase = 'ROAM';
+        r.orderId = null;
+        r.route = [];
+        r.idx = 0;
+      }
+    }
   }
 }
 
 export function registerSimulatedRider(id: string, lat: number, lng: number) {
   simulatedIds.add(id);
-  simRiders.set(id, { id, lat, lng, route: [], idx: 0, targetLat: lat, targetLng: lng });
+  void redis.sadd('simulated:riders', id);
+  simRiders.set(id, {
+    id,
+    lat,
+    lng,
+    route: [],
+    idx: 0,
+    targetLat: lat,
+    targetLng: lng,
+    phase: 'ROAM',
+    orderId: null,
+    pickupLat: lat,
+    pickupLng: lng,
+    dropoffLat: lat,
+    dropoffLng: lng,
+  });
 }
 
 export function startSimulator(opts: { acceptRate?: number; speedKmh?: number } = {}) {
@@ -97,6 +152,22 @@ export function stopSimulator() {
   }
   for (const t of pendingTimers) clearTimeout(t);
   pendingTimers.clear();
+}
+
+export async function resetSimulatedRiders() {
+  stopSimulator();
+  let geoIds: string[] = [];
+  let setIds: string[] = [];
+  try { geoIds = await redis.zrange('riders:geo', 0, -1); } catch { geoIds = []; }
+  try { setIds = await redis.smembers('simulated:riders'); } catch { setIds = []; }
+  const ids = new Set<string>([...geoIds, ...setIds, ...simulatedIds]);
+  for (const id of ids) {
+    await setRiderStatus(id, 'OFFLINE').catch(() => undefined);
+    await removeRiderGeo(id).catch(() => undefined);
+  }
+  await redis.del('simulated:riders').catch(() => undefined);
+  simRiders.clear();
+  simulatedIds.clear();
 }
 
 // offer handling
@@ -121,6 +192,19 @@ redisSub.on('message', (channel: string, message: string) => {
     pendingTimers.delete(timer);
     if (willAccept) {
       await acceptOrder(orderId, riderId).catch(() => undefined);
+      const sim = simRiders.get(riderId);
+      const order = await getOrder(orderId).catch(() => null);
+      if (sim && order) {
+        sim.orderId = orderId;
+        sim.pickupLat = order.pickupLat;
+        sim.pickupLng = order.pickupLng;
+        sim.dropoffLat = order.dropoffLat;
+        sim.dropoffLng = order.dropoffLng;
+        sim.phase = 'TO_PICKUP';
+        sim.route = [];
+        sim.idx = 0;
+        void setRoute(sim, order.pickupLat, order.pickupLng);
+      }
     } else {
       // decline
       const holder = await redis.get(`order:offer:${orderId}`);
@@ -129,7 +213,7 @@ redisSub.on('message', (channel: string, message: string) => {
       }
       await updateOrderState(orderId, 'DECLINE').catch(() => undefined);
       await appendAttemptedRider(orderId, riderId).catch(() => undefined);
-      const order = await (await import('../domain/orders.js')).getOrder(orderId);
+      const order = await getOrder(orderId).catch(() => null);
       if (order && order.attemptedRiderIds.length < 3) {
         await startDispatch(orderId).catch(() => undefined);
       } else {

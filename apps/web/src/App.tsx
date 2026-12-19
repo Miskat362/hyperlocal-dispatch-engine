@@ -32,7 +32,7 @@ export default function App() {
           if (Number.isFinite(ms) && ms >= 0) recordDispatchTime(ms);
           clearOrderOfferExpires(p.orderId);
         }
-        if (p.state === 'NO_RIDER_FOUND' || p.state === 'CANCELLED') {
+        if (p.state === 'NO_RIDER_FOUND' || p.state === 'CANCELLED' || p.state === 'DELIVERED') {
           clearOrderOfferExpires(p.orderId);
         }
       }
