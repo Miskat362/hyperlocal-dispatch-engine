@@ -1,7 +1,7 @@
 # Progress
 
 ## Current Project Phase
-Implementation complete (Tasks 1–12) + frontend UI upgrade (Task 13): recruiter-ready dispatch control center with custom bike markers, route polylines, live KPI cards; verified and pushed to GitHub
+Implementation complete (Tasks 1–13) + lifecycle upgrade (Task 14): full CREATED -> OFFERED -> ACCEPTED -> PICKED_UP -> DELIVERED automation, stale-rider cleanup, UI state updates; verified and pushed to GitHub
 
 ## Agreed Architecture (Summary)
 - Monorepo: pnpm workspaces (`apps/api`, `apps/web`, `packages/shared`)
@@ -26,6 +26,7 @@ Implementation complete (Tasks 1–12) + frontend UI upgrade (Task 13): recruite
 - Task 11: live audit log panel
 - Task 12: docker-compose, .env.example, README, verification
 - Task 13: frontend UI upgrade — custom rotating bike markers with status rings, pickup/dropoff pins + OSRM route polylines, map click drafting, Dhaka hotspots, floating KPI bar, active orders card with 15s countdown, rider registration on spawn/simulator start
+- Task 14: full automated delivery lifecycle (PICKED_UP/DELIVERED), stale rider cleanup on spawn/start, Redis-persisted simulated rider IDs, KPI/active-order/marker state updates
 
 ## Modified Files & Architecture Notes
 - See git log for per-task commits.
