@@ -3,11 +3,12 @@ import { createOrder } from '../lib/api';
 import { useStore } from '../state/store';
 
 const HOTSPOTS: Record<string, [number, number]> = {
-  Gulshan: [23.7925, 90.4078],
-  Banani: [23.7939, 90.4066],
-  Dhanmondi: [23.7461, 90.3742],
-  Uttara: [23.8759, 90.3795],
-  Mirpur: [23.8223, 90.3654],
+  'Gulshan 2 Circle': [23.7947, 90.4143],
+  'Banani (Kemal Ataturk)': [23.7937, 90.4043],
+  'Badda Link Road': [23.7805, 90.4267],
+  'Dhanmondi 27': [23.7465, 90.376],
+  'Mirpur 10 Circle': [23.8069, 90.3687],
+  'Uttara (Jasimuddin)': [23.8682, 90.3985],
 };
 
 export function OrderForm() {

@@ -35,10 +35,24 @@ function randomDhaka() {
   };
 }
 
+function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371000;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 async function fetchRoute(lat: number, lng: number, tLat: number, tLng: number): Promise<[number, number][] | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
   try {
     const url = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${tLng},${tLat}?overview=full&geometries=geojson`;
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) return null;
     const data = (await res.json()) as { routes?: { geometry?: { coordinates?: [number, number][] } }[] };
     const coords = data.routes?.[0]?.geometry?.coordinates;
@@ -46,6 +60,8 @@ async function fetchRoute(lat: number, lng: number, tLat: number, tLng: number):
     return coords;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -73,6 +89,23 @@ async function ensureRoamRoute(r: SimRider) {
   await setRoute(r, t.lat, t.lng);
 }
 
+async function handleArrival(r: SimRider) {
+  if (r.phase === 'TO_PICKUP' && r.orderId) {
+    await updateOrderState(r.orderId, 'PICKUP', r.id).catch(() => undefined);
+    r.phase = 'TO_DROPOFF';
+    r.route = [];
+    r.idx = 0;
+  } else if (r.phase === 'TO_DROPOFF' && r.orderId) {
+    await updateOrderState(r.orderId, 'DELIVER', r.id).catch(() => undefined);
+    await setRiderStatus(r.id, 'ONLINE');
+    await addRiderGeo(r.id, r.lng, r.lat);
+    r.phase = 'ROAM';
+    r.orderId = null;
+    r.route = [];
+    r.idx = 0;
+  }
+}
+
 async function tick() {
   for (const r of simRiders.values()) {
     const rider = await getRider(r.id);
@@ -86,32 +119,51 @@ async function tick() {
         await setRoute(r, tLat, tLng);
       }
     }
-    if (r.route.length > 0 && r.idx < r.route.length - 1) {
+    if (r.route.length === 0) continue;
+
+    // determine target for arrival threshold
+    let targetLat = r.lat;
+    let targetLng = r.lng;
+    if (r.phase === 'TO_PICKUP') {
+      targetLat = r.pickupLat;
+      targetLng = r.pickupLng;
+    } else if (r.phase === 'TO_DROPOFF') {
+      targetLat = r.dropoffLat;
+      targetLng = r.dropoffLng;
+    } else if (r.route.length > 0) {
+      const last = r.route[r.route.length - 1]!;
+      targetLng = last[0];
+      targetLat = last[1];
+    }
+
+    // waypoint advancement
+    if (r.idx < r.route.length - 1) {
       r.idx += 1;
     }
-    if (r.route.length === 0) continue;
+    // clamp overshoot
+    if (r.idx > r.route.length - 1) r.idx = r.route.length - 1;
+
     const pt = r.route[r.idx];
-    if (!pt) continue;
-    const [lng, lat] = pt;
-    r.lat = lat;
-    r.lng = lng;
-    await upsertRiderLocation(r.id, lat, lng);
+    if (pt) {
+      r.lng = pt[0];
+      r.lat = pt[1];
+    }
+
+    // snap to target if within 40m
+    const dist = distanceMeters(r.lat, r.lng, targetLat, targetLng);
+    if (dist < 40 && r.phase !== 'ROAM') {
+      r.lat = targetLat;
+      r.lng = targetLng;
+    }
+
+    await upsertRiderLocation(r.id, r.lat, r.lng);
 
     // arrival handling for delivery phases
-    if (r.phase !== 'ROAM' && r.idx >= r.route.length - 1) {
-      if (r.phase === 'TO_PICKUP' && r.orderId) {
-        await updateOrderState(r.orderId, 'PICKUP', r.id).catch(() => undefined);
-        r.phase = 'TO_DROPOFF';
-        r.route = [];
-        r.idx = 0;
-      } else if (r.phase === 'TO_DROPOFF' && r.orderId) {
-        await updateOrderState(r.orderId, 'DELIVER', r.id).catch(() => undefined);
-        await setRiderStatus(r.id, 'ONLINE');
-        await addRiderGeo(r.id, r.lng, r.lat);
-        r.phase = 'ROAM';
-        r.orderId = null;
-        r.route = [];
-        r.idx = 0;
+    if (r.phase !== 'ROAM') {
+      const atEnd = r.idx >= r.route.length - 1;
+      const nearTarget = distanceMeters(r.lat, r.lng, targetLat, targetLng) < 40;
+      if (atEnd || nearTarget) {
+        await handleArrival(r);
       }
     }
   }
