@@ -27,6 +27,7 @@ Implementation complete (Tasks 1–13) + lifecycle upgrade (Task 14): full CREAT
 - Task 12: docker-compose, .env.example, README, verification
 - Task 13: frontend UI upgrade — custom rotating bike markers with status rings, pickup/dropoff pins + OSRM route polylines, map click drafting, Dhaka hotspots, floating KPI bar, active orders card with 15s countdown, rider registration on spawn/simulator start
 - Task 14: full automated delivery lifecycle (PICKED_UP/DELIVERED), stale rider cleanup on spawn/start, Redis-persisted simulated rider IDs, KPI/active-order/marker state updates
+- Task 15: fix rider route stall (OSRM fetch timeout + straight-line fallback, 40m arrival snap), clear completed order pins/routes on map, fix Dhaka hotspot coords, clear riders on spawn/start to avoid KPI double-count; branch fix/simulator-routing-and-map-cleanup
 
 ## Modified Files & Architecture Notes
 - See git log for per-task commits.

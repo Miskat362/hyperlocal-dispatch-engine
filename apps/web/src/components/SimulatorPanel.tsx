@@ -8,7 +8,9 @@ export function SimulatorPanel() {
   const [running, setRunning] = useState(false);
 
   const setRider = useStore((s) => s.setRider);
+  const clearRiders = useStore((s) => s.clearRiders);
   async function handleStart() {
+    clearRiders();
     const res = await startSimulator(count, acceptRate);
     const list = Array.isArray(res?.riders) ? res.riders : [];
     list.forEach((r: any) => {

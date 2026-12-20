@@ -11,6 +11,7 @@ import { spawnRiders } from './lib/api';
 
 export default function App() {
   const setRider = useStore((s) => s.setRider);
+  const clearRiders = useStore((s) => s.clearRiders);
   const setOrder = useStore((s) => s.setOrder);
   const addAuditEvent = useStore((s) => s.addAuditEvent);
   const setOrderOfferExpires = useStore((s) => s.setOrderOfferExpires);
@@ -55,6 +56,7 @@ export default function App() {
   const selected = selectedOrderId ? orders[selectedOrderId] : null;
 
     async function handleSpawn() {
+    clearRiders();
     const res = await spawnRiders(10);
     const list = Array.isArray(res?.riders) ? res.riders : [];
     list.forEach((r: any) => {

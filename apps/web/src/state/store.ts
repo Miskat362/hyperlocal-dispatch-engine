@@ -19,6 +19,7 @@ interface StoreState {
   dispatchTimes: number[];
   setRider: (id: string, pos: { lat: number; lng: number }) => void;
   removeRider: (id: string) => void;
+  clearRiders: () => void;
   setOrder: (order: Order) => void;
   setSelectedOrder: (id: string | null) => void;
   addAuditEvent: (e: unknown) => void;
@@ -69,6 +70,7 @@ export const useStore = create<StoreState>((set) => ({
       const { [id]: _, ...rest } = s.riders;
       return { riders: rest };
     }),
+  clearRiders: () => set({ riders: {} }),
   setOrder: (order) =>
     set((s) => ({ orders: { ...s.orders, [order.id]: order } })),
   setSelectedOrder: (id) => set({ selectedOrderId: id }),

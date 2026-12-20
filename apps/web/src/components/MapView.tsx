@@ -10,6 +10,8 @@ const DROPOFF_SVG = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none"
 
 type RiderStatus = 'IDLE' | 'OFFERED' | 'ON_DELIVERY';
 
+const ACTIVE_ORDER_STATES = new Set(['CREATED', 'DISPATCHING', 'OFFERED', 'ACCEPTED', 'PICKED_UP']);
+
 function riderStatusFor(id: string, orders: Record<string, Order>): RiderStatus {
   for (const o of Object.values(orders)) {
     if (o.riderId === id && o.state === 'OFFERED') return 'OFFERED';
@@ -139,6 +141,10 @@ export function MapView() {
     if (!src) return;
     const features: any[] = [];
     Object.values(orders).forEach((o) => {
+      if (!ACTIVE_ORDER_STATES.has(o.state)) {
+        delete routeCacheRef.current[o.id];
+        return;
+      }
       const solidCoords = routeCacheRef.current[o.id] ?? straightLine(o.pickupLat, o.pickupLng, o.dropoffLat, o.dropoffLng);
       features.push({
         type: 'Feature',
@@ -155,13 +161,15 @@ export function MapView() {
         });
       }
       const rider = o.riderId ? riders[o.riderId] : undefined;
-      if (rider && (o.state === 'DISPATCHING' || o.state === 'OFFERED' || o.state === 'ACCEPTED')) {
+      if (rider && (o.state === 'DISPATCHING' || o.state === 'OFFERED' || o.state === 'ACCEPTED' || o.state === 'PICKED_UP')) {
+        const targetLat = o.state === 'PICKED_UP' ? o.dropoffLat : o.pickupLat;
+        const targetLng = o.state === 'PICKED_UP' ? o.dropoffLng : o.pickupLng;
         features.push({
           type: 'Feature',
           properties: { kind: 'dashed', orderId: o.id },
           geometry: {
             type: 'LineString',
-            coordinates: straightLine(rider.lat, rider.lng, o.pickupLat, o.pickupLng),
+            coordinates: straightLine(rider.lat, rider.lng, targetLat, targetLng),
           },
         });
       }
@@ -230,8 +238,20 @@ export function MapView() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    // pickup/dropoff markers
+    // pickup/dropoff markers (only active orders)
     Object.values(orders).forEach((o) => {
+      if (!ACTIVE_ORDER_STATES.has(o.state)) {
+        if (pickupMarkersRef.current[o.id]) {
+          pickupMarkersRef.current[o.id]!.remove();
+          delete pickupMarkersRef.current[o.id];
+        }
+        if (dropoffMarkersRef.current[o.id]) {
+          dropoffMarkersRef.current[o.id]!.remove();
+          delete dropoffMarkersRef.current[o.id];
+        }
+        delete routeCacheRef.current[o.id];
+        return;
+      }
       if (!pickupMarkersRef.current[o.id]) {
         const el = document.createElement('div');
         el.innerHTML = PICKUP_SVG;
@@ -249,9 +269,10 @@ export function MapView() {
         dropoffMarkersRef.current[o.id]!.setLngLat([o.dropoffLng, o.dropoffLat]);
       }
     });
-    // remove markers for removed orders
+    // remove markers for removed or inactive orders
     Object.keys(pickupMarkersRef.current).forEach((id) => {
-      if (!orders[id]) {
+      const o = orders[id];
+      if (!o || !ACTIVE_ORDER_STATES.has(o.state)) {
         pickupMarkersRef.current[id]!.remove();
         delete pickupMarkersRef.current[id];
         dropoffMarkersRef.current[id]?.remove();
